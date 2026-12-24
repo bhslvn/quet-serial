@@ -2,25 +2,35 @@
  * API lưu trữ serial — dán toàn bộ file này vào Apps Script của Google Sheet.
  * Chạy hàm caiDat() một lần, sau đó Triển khai dạng Ứng dụng web.
  */
-var SHEET_NAME = 'Data_Serial';
+// Mỗi hãng một trang tính. Đổi tên trang tính trong Sheet thì trang web tự đổi theo.
+var BRAND_SHEETS = ['Focusrite', 'Neural DSP', '3', '4', '5', '6', '7', '8', '9', '10'];
 var TIME_ZONE = 'Asia/Ho_Chi_Minh';
 var HEADERS = ['Mã lô hàng', 'Ngày về', 'Mã SKU', 'Tên sản phẩm', 'Số lượng lô', 'Serial Number', 'Thời gian quét'];
 var COL_SERIAL = 6;
 
-/** Chạy một lần: tạo trang tính và khóa API bằng mật khẩu ngẫu nhiên. */
+/** Chạy một lần: tạo các trang tính hãng và khóa API bằng mật khẩu ngẫu nhiên. Chạy lại không mất dữ liệu. */
 function caiDat() {
   // Ghi nhớ file Sheet để API luôn mở đúng file.
-  PropertiesService.getScriptProperties().setProperty('SHEET_ID', SpreadsheetApp.getActiveSpreadsheet().getId());
-  getSheet_();
   var props = PropertiesService.getScriptProperties();
-  if (!props.getProperty('MAT_KHAU')) {
-    props.setProperty('MAT_KHAU', Utilities.getUuid());
+  var file = SpreadsheetApp.getActiveSpreadsheet();
+  props.setProperty('SHEET_ID', file.getId());
+  if (!props.getProperty('MAT_KHAU')) props.setProperty('MAT_KHAU', Utilities.getUuid());
+
+  var old = file.getSheetByName('Data_Serial');
+  if (old && !file.getSheetByName(BRAND_SHEETS[0])) old.setName(BRAND_SHEETS[0]);
+  // Đếm theo số trang đã có, nên trang bạn đã đổi tên không bị tạo lại.
+  for (var i = readBrands_(file).length; i < BRAND_SHEETS.length; i++) {
+    if (file.getSheetByName(BRAND_SHEETS[i])) continue;
+    var sheet = file.insertSheet(BRAND_SHEETS[i], file.getSheets().length);
+    sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]).setFontWeight('bold');
+    sheet.setFrozenRows(1);
+    sheet.setColumnWidth(COL_SERIAL, 180);
   }
-  Logger.log('Đã cài đặt xong. Mở Google Sheet, chọn menu Quét Serial > Đặt mật khẩu truy cập.');
+  Logger.log('Đã cài đặt xong: ' + readBrands_(file).map(function (b) { return b.name; }).join(', '));
 }
 
 function onOpen() {
-  SpreadsheetApp.getUi().createMenu('Quét Serial')
+  SpreadsheetApp.getUi().createMenu('Lưu trữ Serial')
     .addItem('Đặt mật khẩu truy cập', 'doiMatKhau')
     .addToUi();
 }
@@ -47,7 +57,7 @@ function doPost(e) {
     var password = PropertiesService.getScriptProperties().getProperty('MAT_KHAU');
     if (!password) return fail_('SETUP', 'Chưa chạy hàm caiDat() trong Apps Script.');
     if (String(req.password || '') !== password) return fail_('AUTH', 'Sai mật khẩu truy cập.');
-    if (req.action === 'list') return json_({ ok: true, rows: readRows_(getSheet_()) });
+    if (req.action === 'list') return list_();
     if (req.action === 'save') return save_(req);
     return fail_('ACTION', 'Yêu cầu không hợp lệ.');
   } catch (err) {
@@ -79,11 +89,19 @@ function save_(req) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return fail_('BUSY', 'Có người khác đang lưu. Hãy thử lại sau vài giây.');
   try {
-    var sheet = getSheet_();
-    var duplicates = readRows_(sheet).filter(function (r) { return seen['$' + String(r[5]).trim().toUpperCase()]; })
-      .map(function (r) { return { serial: r[5], batch: r[0], sku: r[2] }; });
+    var brands = readBrands_(openFile_());
+    var brand = req.sheetId == null ? brands[0] : brands.filter(function (b) { return b.id === Number(req.sheetId); })[0];
+    if (!brand) return fail_('SHEET', 'Không tìm thấy trang tính của hãng này. Hãy tải lại trang rồi chọn lại hãng.');
+    var sheet = brand.sheet;
+    // Kiểm tra trùng trên mọi hãng để bắt được trường hợp lưu nhầm hãng.
+    var duplicates = [];
+    brands.forEach(function (b) {
+      b.rows.forEach(function (r) {
+        if (seen['$' + String(r[5]).trim().toUpperCase()]) duplicates.push({ serial: r[5], batch: r[0], sku: r[2], brand: b.name });
+      });
+    });
     if (duplicates.length) {
-      return json_({ ok: false, code: 'DUPLICATE', message: duplicates.length + ' serial đã có trong Google Sheet. Chưa lưu.', duplicates: duplicates });
+      return json_({ ok: false, code: 'DUPLICATE', message: duplicates.length + ' serial đã có trong Google Sheet (' + duplicates[0].brand + ', lô ' + duplicates[0].batch + '). Chưa lưu.', duplicates: duplicates });
     }
     var now = Utilities.formatDate(new Date(), TIME_ZONE, 'dd/MM/yyyy HH:mm');
     var values = serials.map(function (s) {
@@ -96,29 +114,35 @@ function save_(req) {
     range.setNumberFormat('@'); // Dạng văn bản: serial kiểu 2320E12 không bị đổi thành số.
     range.setValues(values);
     SpreadsheetApp.flush();
-    return json_({ ok: true, saved: values.length });
+    return json_({ ok: true, saved: values.length, brand: brand.name });
   } finally {
     lock.releaseLock();
   }
 }
 
-function getSheet_() {
+function openFile_() {
   var id = PropertiesService.getScriptProperties().getProperty('SHEET_ID');
-  var file = id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet();
-  var sheet = file.getSheetByName(SHEET_NAME) || file.insertSheet(SHEET_NAME);
-  if (sheet.getLastRow() === 0) {
-    sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]).setFontWeight('bold');
-    sheet.setFrozenRows(1);
-    sheet.setColumnWidth(COL_SERIAL, 180);
-  }
-  return sheet;
+  return id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet();
 }
 
-function readRows_(sheet) {
-  var last = sheet.getLastRow();
-  if (last < 2) return [];
-  return sheet.getRange(2, 1, last - 1, HEADERS.length).getDisplayValues()
-    .filter(function (r) { return r[COL_SERIAL - 1]; });
+/** Các trang tính hãng, theo thứ tự tab. Trang không có cột "Serial Number" đúng chỗ thì bỏ qua. */
+function readBrands_(file) {
+  return file.getSheets().map(function (sheet) {
+    var values = sheet.getDataRange().getDisplayValues();
+    return { id: sheet.getSheetId(), name: sheet.getName(), sheet: sheet, header: values[0], rows: values.slice(1) };
+  }).filter(function (b) {
+    return b.header && String(b.header[COL_SERIAL - 1] || '').trim() === HEADERS[COL_SERIAL - 1];
+  }).map(function (b) {
+    b.rows = b.rows.filter(function (r) { return r[COL_SERIAL - 1]; }).map(function (r) { return r.slice(0, HEADERS.length); });
+    return b;
+  });
+}
+
+function list_() {
+  var brands = readBrands_(openFile_());
+  var rows = [];
+  brands.forEach(function (b) { b.rows.forEach(function (r) { rows.push(r.concat(b.id)); }); });
+  return json_({ ok: true, sheets: brands.map(function (b) { return { id: b.id, name: b.name }; }), rows: rows });
 }
 
 function clean_(v) { return String(v == null ? '' : v).trim().slice(0, 200); }

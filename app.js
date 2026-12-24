@@ -20,7 +20,8 @@
     set(k, v) { try { v ? localStorage.setItem("qs." + k, v) : localStorage.removeItem("qs." + k); } catch { /* chế độ riêng tư */ } },
   };
   const conn = { url: store.get("url") || CFG.API_URL || "", password: store.get("password"), on: false };
-  let rows = []; // dữ liệu đã có trong Sheet
+  let rows = [];   // dữ liệu đã có trong Sheet
+  let brands = []; // mỗi hãng là một trang tính: {id, name}
 
   class ApiError extends Error { constructor(code, message, data) { super(message); this.code = code; this.data = data; } }
 
@@ -36,14 +37,28 @@
     if (!data.ok) throw new ApiError(data.code, data.message, data);
     return data;
   }
-  const toRow = (r) => ({ batch: r[0], date: r[1], sku: r[2], name: r[3], qty: r[4], serial: String(r[5]).trim().toUpperCase(), time: r[6] });
+  const toRow = (r) => ({ batch: r[0], date: r[1], sku: r[2], name: r[3], qty: r[4], serial: String(r[5]).trim().toUpperCase(), time: r[6], brandId: String(r[7] ?? "") });
+  const brandName = (id) => (brands.find((b) => b.id === String(id)) || {}).name || "";
   async function loadRows(c) {
-    rows = (await api("list", {}, c)).rows.map(toRow);
+    const data = await api("list", {}, c);
+    rows = data.rows.map(toRow);
+    brands = (data.sheets || []).map((s) => ({ id: String(s.id), name: s.name }));
+    fillBrands();
     $("batchList").replaceChildren(...[...new Set(rows.map((r) => r.batch))].reverse().map((b) => el("option", { value: b })));
     setConn(true);
     renderPhotos();
     renderScan();
     renderLookup();
+  }
+  /** Nạp danh sách hãng, giữ hãng đang chọn. Mặc định là trang tính đầu tiên. */
+  function fillBrands() {
+    const pick = $("fBrand").value, look = $("lookBrand").value;
+    const options = () => brands.map((b) => el("option", { value: b.id, textContent: b.name }));
+    if (brands.length) $("fBrand").replaceChildren(...options());
+    $("fBrand").disabled = !brands.length;
+    $("lookBrand").replaceChildren(el("option", { value: "", textContent: "Tất cả hãng" }), ...options());
+    if (brands.some((b) => b.id === pick)) $("fBrand").value = pick;
+    if (brands.some((b) => b.id === look)) $("lookBrand").value = look;
   }
   function setConn(on) {
     conn.on = on;
@@ -62,7 +77,7 @@
   $("cClose").onclick = () => $("connDlg").close();
   $("cLogout").onclick = () => {
     store.set("password", "");
-    conn.password = ""; rows = [];
+    conn.password = ""; rows = []; $("fBrand").disabled = true;
     setConn(false); renderPhotos(); renderScan(); renderLookup();
     $("connDlg").close();
   };
@@ -208,7 +223,7 @@
       } });
       del.setAttribute("aria-label", "Xóa " + i.serial);
       return el("li", { className: i.dup ? "dup" : "" }, el("code", { textContent: i.serial }),
-        el("small", { textContent: i.dup ? `Đã có ở lô ${i.dup.batch}` : [...i.from].join(" + ") }), del);
+        el("small", { textContent: i.dup ? `Đã có: ${[brandName(i.dup.brandId), "lô " + i.dup.batch].filter(Boolean).join(", ")}` : [...i.from].join(" + ") }), del);
     }) : [el("li", { className: "empty", textContent: "Serial đọc được sẽ hiện ở đây để bạn rà soát trước khi lưu." })]));
 
     $("others").hidden = !others.size;
@@ -221,7 +236,7 @@
 
     const filled = $("fBatch").value.trim() && $("fDate").value && $("fSku").value.trim();
     $("saveBtn").disabled = saving || busy || !ready || !filled;
-    $("saveBtn").textContent = saving ? "Đang lưu…" : ready && !filled ? "Điền đủ lô hàng, ngày về và SKU để lưu" : ready ? `Lưu ${n} serial vào Google Sheet` : "Lưu vào Google Sheet";
+    $("saveBtn").textContent = saving ? "Đang lưu…" : ready && !filled ? "Điền đủ lô hàng, ngày về và SKU để lưu" : ready ? `Lưu ${n} serial vào ${brandName($("fBrand").value) || "Google Sheet"}` : "Lưu vào Google Sheet";
   }
 
   function addFiles(files) {
@@ -294,7 +309,8 @@
     if (warnings.length && !confirm("Còn cảnh báo:\n\n" + warnings.join("\n") + "\n\nVẫn lưu?")) return;
     const serials = items.map((i) => i.serial);
     const batch = $("fBatch").value.trim().toUpperCase();
-    const payload = { batch, date: $("fDate").value, sku: $("fSku").value.trim().toUpperCase(), name: $("fName").value.trim(), quantity: serials.length, serials };
+    const sheetId = $("fBrand").value, brand = brandName(sheetId);
+    const payload = { sheetId: brands.length ? sheetId : undefined, batch, date: $("fDate").value, sku: $("fSku").value.trim().toUpperCase(), name: $("fName").value.trim(), quantity: serials.length, serials };
     saving = true; $("lotForm").inert = true; renderScan();
     setMsg($("saveMsg"), "");
     let saved = false;
@@ -304,12 +320,12 @@
     } catch (err) {
       let text = err.message;
       if (err.code === "AUTH") { setConn(false); openConn(text); }
-      if (err.code === "DUPLICATE" || err.code === "NETWORK") {
+      if (["DUPLICATE", "NETWORK", "SHEET"].includes(err.code)) {
         // Mất mạng giữa chừng: đọc lại Sheet để biết chắc đã ghi hay chưa.
         try {
           await loadRows();
           if (err.code === "NETWORK") {
-            const have = new Set(rows.filter((r) => r.batch === batch).map((r) => r.serial));
+            const have = new Set(rows.filter((r) => r.batch === batch && r.brandId === sheetId).map((r) => r.serial));
             saved = serials.every((s) => have.has(s));
             text = "Mất kết nối khi lưu và dữ liệu chưa được ghi. Hãy bấm Lưu lại.";
           }
@@ -323,7 +339,7 @@
       photos = []; manual = []; removed = new Set(); skuTouched = nameTouched = false;
       for (const id of ["fSku", "fName"]) $(id).value = "";
       renderPhotos();
-      setMsg($("saveMsg"), `Đã lưu ${serials.length} serial của ${payload.sku} vào lô ${batch}.`, "ok");
+      setMsg($("saveMsg"), `Đã lưu ${serials.length} serial của ${payload.sku} vào ${brand}, lô ${batch}.`, "ok");
       loadRows().catch(() => {});
     }
     renderScan();
@@ -347,7 +363,9 @@
   }
   function renderLookup() {
     const q = $("search").value.trim().toUpperCase();
-    const hit = q ? rows.filter((r) => [r.serial, r.sku, r.name, r.batch].some((v) => v.toUpperCase().includes(q))) : rows;
+    const brandId = $("lookBrand").value;
+    const inBrand = brandId ? rows.filter((r) => r.brandId === brandId) : rows;
+    const hit = q ? inBrand.filter((r) => [r.serial, r.sku, r.name, r.batch].some((v) => v.toUpperCase().includes(q))) : inBrand;
     const batches = new Map([...groupBy(hit, "batch")].sort((a, b) => (b[1][0].date + b[0]).localeCompare(a[1][0].date + a[0])));
     if (!batches.has(selBatch)) selBatch = q && batches.size ? [...batches.keys()][0] : "";
     const skus = groupBy(batches.get(selBatch) || [], "sku");
@@ -355,14 +373,14 @@
     shown = skus.get(selSku) || [];
 
     pickList($("colBatch"), batches, selBatch, (l) => "Về " + [...new Set(l.map((r) => viDate(r.date)))].join(", "), (k) => { selBatch = k; selSku = ""; renderLookup(); }, q, "Không có lô hàng nào.");
-    pickList($("colSku"), skus, selSku, (l) => l[0].name, (k) => { selSku = k; renderLookup(); }, q, "Chọn một lô hàng.");
+    pickList($("colSku"), skus, selSku, (l) => [...new Set(l.map((r) => brandName(r.brandId)))].concat(l[0].name).filter(Boolean).join(" · "), (k) => { selSku = k; renderLookup(); }, q, "Chọn một lô hàng.");
     $("serialRows").replaceChildren(...(shown.length ? shown.map((r, i) => el("tr", {}, el("td", { textContent: i + 1 }), el("td", {}, el("code", {}, ...highlight(r.serial, q))), el("td", { textContent: r.time })))
       : [el("tr", {}, el("td", { colSpan: 3, textContent: "Chọn một SKU." }))]));
     $("copyBtn").disabled = $("csvBtn").disabled = !shown.length;
     setMsg($("lookMsg"), !conn.on ? "Chưa kết nối Google Sheet. Bấm “Chưa kết nối” ở góc trên để đăng nhập."
       : q && !hit.length ? `Không tìm thấy “${$("search").value.trim()}”.` : q ? `${hit.length} serial khớp.` : "");
   }
-  $("search").oninput = renderLookup;
+  $("search").oninput = $("lookBrand").onchange = renderLookup;
   $("reloadBtn").onclick = async () => {
     if (!conn.on) return openConn();
     $("reloadBtn").disabled = true;
@@ -376,8 +394,8 @@
   };
   $("csvBtn").onclick = () => {
     const cell = (v) => { v = String(v); if (/^[=+\-@]/.test(v)) v = "'" + v; return `"${v.replace(/"/g, '""')}"`; };
-    const lines = [["Mã lô hàng", "Ngày về", "Mã SKU", "Tên sản phẩm", "Số lượng lô", "Serial Number", "Thời gian quét"],
-      ...shown.map((r) => [r.batch, r.date, r.sku, r.name, r.qty, r.serial, r.time])];
+    const lines = [["Hãng", "Mã lô hàng", "Ngày về", "Mã SKU", "Tên sản phẩm", "Số lượng lô", "Serial Number", "Thời gian quét"],
+      ...shown.map((r) => [brandName(r.brandId), r.batch, r.date, r.sku, r.name, r.qty, r.serial, r.time])];
     const url = URL.createObjectURL(new Blob(["\ufeff" + lines.map((l) => l.map(cell).join(",")).join("\r\n")], { type: "text/csv" }));
     el("a", { href: url, download: `${selBatch}_${selSku}.csv`.replace(/[^\w.-]+/g, "_") }).click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);

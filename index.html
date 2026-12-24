@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Quét Serial</title>
+<title>Lưu trữ Serial - SWEELEE</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23161a1d'/%3E%3Cpath d='M3 4v8M5.5 4v8M7 4v8M10 4v8M13 4v8' stroke='%23ffd23f' stroke-width='1.2'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <header class="top">
-  <h1>Quét Serial</h1>
+  <h1>Lưu trữ Serial - SWEELEE</h1>
   <nav aria-label="Khu vực">
     <button type="button" data-tab="scan" aria-current="page">Quét và lưu</button>
     <button type="button" data-tab="lookup">Tra cứu</button>
@@ -21,6 +21,7 @@
 <main>
   <section id="tab-scan">
     <form id="lotForm" class="fields" autocomplete="off">
+      <label>Hãng<select id="fBrand" disabled><option>Focusrite</option></select></label>
       <label>Mã lô hàng<input id="fBatch" list="batchList" placeholder="LO-2026-12" required></label>
       <label>Ngày về<input id="fDate" type="date" required></label>
       <label>Mã SKU<input id="fSku" placeholder="Tự điền khi quét" required></label>
@@ -47,7 +48,7 @@
         </div>
         <ul id="warnings" class="warnings"></ul>
         <form id="addForm" class="row add">
-          <input id="fAdd" class="mono" placeholder="Gõ tay / súng quét" aria-label="Thêm serial" autocapitalize="characters" autocomplete="off" spellcheck="false">
+          <input id="fAdd" class="mono" placeholder="Gõ tay số serial" aria-label="Thêm serial" autocapitalize="characters" autocomplete="off" spellcheck="false">
           <button class="btn ghost">Thêm</button>
         </form>
         <ol id="serialList" class="serials"></ol>
@@ -60,6 +61,7 @@
 
   <section id="tab-lookup" hidden>
     <div class="row searchbar">
+      <select id="lookBrand" aria-label="Lọc theo hãng"><option value="">Tất cả hãng</option></select>
       <input id="search" type="search" placeholder="Tìm serial, SKU, tên sản phẩm hoặc mã lô" aria-label="Tìm kiếm">
       <button type="button" id="reloadBtn" class="btn ghost">Tải lại</button>
     </div>
@@ -92,9 +94,9 @@
   </form>
 </dialog>
 
-<script src="config.js?v=3"></script>
+<script src="config.js?v=4"></script>
 <script src="vendor/zxing-reader.js"></script>
-<script src="scanner.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="scanner.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

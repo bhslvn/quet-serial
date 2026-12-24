@@ -1,4 +1,4 @@
-# Quét Serial
+# Lưu trữ Serial - SWEELEE
 
 Trang web đọc mã QR và mã vạch trên ảnh nhãn thùng, tự đếm số lượng rồi lưu serial vào Google Sheets.
 
@@ -10,7 +10,7 @@ Trang web đọc mã QR và mã vạch trên ảnh nhãn thùng, tự đếm s�
 1. Tạo một Google Sheet mới, chọn **Tiện ích mở rộng > Apps Script**.
 2. Xóa mã có sẵn, dán toàn bộ nội dung `apps-script/Code.gs`, bấm **Lưu**.
 3. Chọn hàm `caiDat` trên thanh công cụ, bấm **Chạy** và cấp quyền. Nếu Google báo ứng dụng chưa xác minh, chọn **Nâng cao** rồi đi tiếp tới dự án của bạn.
-4. Tải lại Google Sheet, chọn menu **Quét Serial > Đặt mật khẩu truy cập** và nhập mật khẩu dùng chung cho mọi người.
+4. Tải lại Google Sheet, chọn menu **Lưu trữ Serial > Đặt mật khẩu truy cập** và nhập mật khẩu dùng chung cho mọi người.
 5. Bấm **Triển khai > Tùy chọn triển khai mới**, chọn loại **Ứng dụng web**:
    - Thực thi bằng tên: **Tôi**
    - Người có quyền truy cập: **Bất kỳ ai**
@@ -28,12 +28,12 @@ Trang phải mở qua link `https://`. Bấm đúp vào `index.html` trên máy 
 
 ## 3. Sử dụng
 
-1. Điền lô hàng và ngày về.
+1. Chọn hãng, điền lô hàng và ngày về. Mỗi hãng là một trang tính trong Google Sheet, đổi tên trang tính thì menu đổi theo sau khi tải lại trang.
 2. Thêm một hoặc nhiều ảnh nhãn của cùng một SKU. Trang tự đếm số lượng, khung xanh trên ảnh là mã serial đã đọc.
 3. Nút Lưu bị khóa khi có ảnh không đọc được, lẫn SKU hoặc có serial đã nằm trong Sheet.
 4. Ảnh viền vàng là ảnh không đọc được mã QR "SERIAL", cần đếm lại với nhãn.
 
-Serial thiếu có thể gõ tay hoặc bắn bằng súng quét USB vào ô bên trên danh sách.
+Serial thiếu có thể gõ tay vào ô bên trên danh sách.
 
 ## Bảo mật
 
