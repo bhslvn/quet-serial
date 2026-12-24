@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Quét Serial</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23161a1d'/%3E%3Cpath d='M3 4v8M5.5 4v8M7 4v8M10 4v8M13 4v8' stroke='%23ffd23f' stroke-width='1.2'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <header class="top">
@@ -25,14 +25,13 @@
       <label>Ngày về<input id="fDate" type="date" required></label>
       <label>Mã SKU<input id="fSku" placeholder="Tự điền khi quét" required></label>
       <label class="wide">Tên sản phẩm<input id="fName" placeholder="Scarlett 2i2 4th Gen"></label>
-      <label>Số lượng<input id="fQty" type="number" min="1" step="1" inputmode="numeric" placeholder="10" required></label>
       <datalist id="batchList"></datalist>
     </form>
 
     <div class="work">
       <div class="photos">
         <div id="drop" class="drop">
-          <p><strong>Ảnh nhãn thùng</strong><span class="dragHint">Kéo thả ảnh vào đây, dán bằng Ctrl+V, hoặc</span></p>
+          <p><strong>Ảnh nhãn thùng</strong><span class="dragHint">Chọn hoặc kéo thả nhiều ảnh cùng lúc</span></p>
           <div class="row">
             <label class="btn">Chọn ảnh<input id="filePick" type="file" accept="image/*" multiple></label>
             <label class="btn ghost camera">Chụp ảnh<input id="fileCam" type="file" accept="image/*" capture="environment"></label>
@@ -43,7 +42,7 @@
 
       <div class="result">
         <div id="tally" class="tally" aria-live="polite">
-          <output><b id="tCount">0</b><span>/</span><b id="tQty">–</b></output>
+          <output id="tCount">0</output>
           <p id="tMsg"></p>
         </div>
         <ul id="warnings" class="warnings"></ul>
@@ -93,9 +92,9 @@
   </form>
 </dialog>
 
-<script src="config.js"></script>
+<script src="config.js?v=2"></script>
 <script src="vendor/zxing-reader.js"></script>
-<script src="scanner.js"></script>
-<script src="app.js"></script>
+<script src="scanner.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

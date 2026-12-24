@@ -41,6 +41,7 @@
     rows = (await api("list", {}, c)).rows.map(toRow);
     $("batchList").replaceChildren(...[...new Set(rows.map((r) => r.batch))].reverse().map((b) => el("option", { value: b })));
     setConn(true);
+    renderPhotos();
     renderScan();
     renderLookup();
   }
@@ -62,7 +63,7 @@
   $("cLogout").onclick = () => {
     store.set("password", "");
     conn.password = ""; rows = [];
-    setConn(false); renderScan(); renderLookup();
+    setConn(false); renderPhotos(); renderScan(); renderLookup();
     $("connDlg").close();
   };
   $("connForm").onsubmit = async (e) => {
@@ -93,8 +94,22 @@
   const tokens = (text) => text.toUpperCase().split(/[\s,;|]+/).filter(Boolean);
   const serialsOf = (code) => tokens(code.text).filter((t) => SERIAL_RE.test(t));
 
+  /** Số serial trong mã QR của một ảnh: nhãn ghi trọn danh sách trong QR nên đây là số lượng chuẩn. */
+  const qrCount = (p) => new Set((p.codes || []).filter((c) => c.matrix).flatMap(serialsOf)).size;
+
+  const barCount = (p) => new Set((p.codes || []).flatMap(serialsOf)).size;
+  const usualCount = () => Math.max(0, ...photos.map(qrCount));
+
   function collect() {
     const list = new Map(), others = new Map(), skus = new Set(), warnings = [];
+    const noQr = photos.filter((p) => p.status === "done" && p.codes.some((c) => serialsOf(c).length) && qrCount(p) < 2);
+    const usual = usualCount();
+    for (const p of noQr) {
+      const n = barCount(p);
+      warnings.push(n < usual
+        ? `${p.name}: chỉ đọc được ${n} serial, trong khi ảnh khác có ${usual}. Có thể thiếu ${usual - n}, nên chụp lại hoặc gõ thêm.`
+        : `${p.name}: không đọc được mã QR “SERIAL”, đếm được ${n} serial từ mã vạch. Hãy đếm lại với nhãn.`);
+    }
     for (const p of photos) {
       const qr = new Set(), bar = new Set();
       for (const c of p.codes || []) {
@@ -121,7 +136,8 @@
     }
     const repeated = [...list.values()].filter((i) => i.photos > 1).length;
     if (repeated) warnings.push(`${repeated} serial xuất hiện ở nhiều ảnh, chỉ tính một lần. Có thể một thùng bị chụp hai lần.`);
-    if (skus.size > 1) warnings.push(`Các ảnh có nhiều mã SKU: ${[...skus].join(", ")}. Mỗi lần chỉ nên lưu một SKU.`);
+    const dropped = new Set(photos.flatMap((p) => (p.codes || []).flatMap(serialsOf)).filter((s) => removed.has(s))).size;
+    if (dropped) warnings.push(`Bạn đã xóa ${dropped} serial có trên nhãn khỏi danh sách.`);
     const sku = $("fSku").value.trim().toUpperCase();
     if (skus.size === 1 && sku && !skus.has(sku)) warnings.push(`Nhãn ghi SKU ${[...skus][0]} nhưng bạn đang khai ${sku}.`);
     const inSheet = new Map(rows.map((r) => [r.serial, r]));
@@ -131,10 +147,14 @@
 
   function renderPhotos() {
     $("photoList").replaceChildren(...photos.map((p) => {
-      let status = p.status === "wait" ? "Đang đọc mã…" : p.error;
+      let status = p.status === "wait" ? "Đang đọc mã…" : p.error, kind = p.status === "error" ? "bad" : "";
       if (p.status === "done") {
-        const n = new Set(p.codes.flatMap(serialsOf)).size;
-        status = n ? `${n} serial` : "Không đọc được serial, hãy chụp gần và rõ hơn";
+        const found = [...new Set(p.codes.flatMap(serialsOf))];
+        const saved = found.filter((s) => rows.some((r) => r.serial === s)).length;
+        status = found.length ? `${found.length} serial` : "Không đọc được serial";
+        if (!found.length) kind = "bad";
+        else if (saved) { status += `, ${saved} đã có trong Sheet`; kind = "bad"; }
+        else if (qrCount(p) < 2) { status += found.length < usualCount() ? `, có thể thiếu ${usualCount() - found.length}` : ", thiếu mã QR"; kind = "warn"; }
       }
       const pic = el("div", { className: "pic" });
       if (p.status !== "error") pic.append(el("img", { src: p.url, alt: "Ảnh nhãn " + p.name }));
@@ -157,27 +177,26 @@
         renderPhotos(); renderScan();
       } });
       del.setAttribute("aria-label", "Bỏ ảnh " + p.name);
-      return el("article", { className: "photo" }, el("header", {}, el("b", { textContent: p.name }), el("span", { textContent: status }), del), pic);
+      return el("article", { className: "photo " + kind }, el("header", {}, el("div", {}, el("b", { textContent: status }), el("span", { textContent: p.name, title: p.name })), del), pic);
     }));
   }
 
   function renderScan() {
-    const { items, others, warnings } = collect();
-    const qty = Number($("fQty").value) || 0;
+    const { items, others, skus, warnings } = collect();
     const dups = items.filter((i) => i.dup).length;
-    const busy = photos.some((p) => p.status === "wait");
+    const waiting = photos.filter((p) => p.status === "wait").length, busy = waiting > 0;
+    const unread = photos.filter((p) => p.status === "error" || (p.status === "done" && !p.codes.some((c) => serialsOf(c).length))).length;
     const n = items.length;
 
-    let kind = "", msg = "Khai số lượng để đối chiếu.";
-    if (busy) msg = "Đang đọc mã…";
-    else if (dups) { kind = "bad"; msg = `${dups} serial đã có trong Google Sheet.`; }
-    else if (qty && !n) msg = "Thêm ảnh nhãn để bắt đầu.";
-    else if (qty && n < qty) { kind = "bad"; msg = `Thiếu ${qty - n} serial.`; }
-    else if (qty && n > qty) { kind = "bad"; msg = `Thừa ${n - qty} serial.`; }
-    else if (qty) { kind = "ok"; msg = "Đã khớp số lượng."; }
+    let kind = "", msg = "Thêm ảnh nhãn để bắt đầu.";
+    if (busy) msg = `Đang đọc ảnh ${photos.length - waiting + 1}/${photos.length}…`;
+    else if (unread) { kind = "bad"; msg = `${unread} ảnh không đọc được. Bỏ ảnh đó hoặc chụp lại.`; }
+    else if (skus.size > 1) { kind = "bad"; msg = `Có nhiều SKU: ${[...skus].join(", ")}. Mỗi lần chỉ lưu một SKU, hãy bỏ bớt ảnh.`; }
+    else if (dups) { kind = "bad"; msg = `${dups} serial đã có trong Google Sheet. Bỏ ảnh viền đỏ.`; }
+    else if (n) { kind = warnings.length ? "warn" : "ok"; msg = photos.length ? `serial từ ${photos.length} ảnh` : "serial nhập tay"; }
+    const ready = kind === "ok" || kind === "warn";
     $("tally").className = "tally " + kind;
     $("tCount").textContent = n;
-    $("tQty").textContent = qty || "–";
     $("tMsg").textContent = msg;
 
     $("warnings").replaceChildren(...warnings.map((w) => el("li", { textContent: w })));
@@ -201,8 +220,8 @@
           : el("small", { textContent: format }))));
 
     const filled = $("fBatch").value.trim() && $("fDate").value && $("fSku").value.trim();
-    $("saveBtn").disabled = saving || busy || kind !== "ok" || !filled;
-    $("saveBtn").textContent = saving ? "Đang lưu…" : kind === "ok" && !filled ? "Điền đủ lô hàng, ngày về và SKU để lưu" : "Lưu vào Google Sheet";
+    $("saveBtn").disabled = saving || busy || !ready || !filled;
+    $("saveBtn").textContent = saving ? "Đang lưu…" : ready && !filled ? "Điền đủ lô hàng, ngày về và SKU để lưu" : ready ? `Lưu ${n} serial vào Google Sheet` : "Lưu vào Google Sheet";
   }
 
   function addFiles(files) {
@@ -215,11 +234,10 @@
         if (!photos.includes(p)) return;
         try {
           const result = await scanImage(file, (codes) => {
-            const before = new Set(collect().items.map((i) => i.serial));
-            const qr = new Set(codes.filter((c) => c.matrix).flatMap(serialsOf));
-            codes.flatMap(serialsOf).forEach((s) => before.add(s));
-            const qty = Number($("fQty").value) || 0;
-            return qty ? before.size >= qty : qr.size > 1;
+            // Có QR là có trọn danh sách. Mất QR thì lấy số serial của các ảnh khác làm mốc.
+            if (qrCount({ codes }) > 1) return true;
+            const usual = usualCount();
+            return usual > 0 && barCount({ codes }) >= usual;
           });
           Object.assign(p, result, { status: "done" });
         } catch (err) {
@@ -276,7 +294,7 @@
     if (warnings.length && !confirm("Còn cảnh báo:\n\n" + warnings.join("\n") + "\n\nVẫn lưu?")) return;
     const serials = items.map((i) => i.serial);
     const batch = $("fBatch").value.trim().toUpperCase();
-    const payload = { batch, date: $("fDate").value, sku: $("fSku").value.trim().toUpperCase(), name: $("fName").value.trim(), quantity: Number($("fQty").value), serials };
+    const payload = { batch, date: $("fDate").value, sku: $("fSku").value.trim().toUpperCase(), name: $("fName").value.trim(), quantity: serials.length, serials };
     saving = true; $("lotForm").inert = true; renderScan();
     setMsg($("saveMsg"), "");
     let saved = false;
@@ -303,7 +321,7 @@
     if (saved) {
       photos.forEach((p) => URL.revokeObjectURL(p.url));
       photos = []; manual = []; removed = new Set(); skuTouched = nameTouched = false;
-      for (const id of ["fSku", "fName", "fQty"]) $(id).value = "";
+      for (const id of ["fSku", "fName"]) $(id).value = "";
       renderPhotos();
       setMsg($("saveMsg"), `Đã lưu ${serials.length} serial của ${payload.sku} vào lô ${batch}.`, "ok");
       loadRows().catch(() => {});

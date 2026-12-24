@@ -1,6 +1,6 @@
 # Quét Serial
 
-Trang web đọc mã QR và mã vạch trên ảnh nhãn thùng, đối chiếu số lượng rồi lưu serial vào Google Sheets.
+Trang web đọc mã QR và mã vạch trên ảnh nhãn thùng, tự đếm số lượng rồi lưu serial vào Google Sheets.
 
 - Trang web: chạy trên GitHub Pages. Ảnh được đọc ngay trên máy người dùng, không gửi đi đâu.
 - Dữ liệu: nằm trong Google Sheet của bạn, truy cập qua Apps Script có mật khẩu.
@@ -28,9 +28,10 @@ Trang phải mở qua link `https://`. Bấm đúp vào `index.html` trên máy 
 
 ## 3. Sử dụng
 
-1. Điền lô hàng, ngày về và **Số lượng** là tổng số máy trong các ảnh sắp quét.
-2. Thêm một hoặc nhiều ảnh nhãn của cùng một SKU. Khung xanh trên ảnh là mã serial đã đọc.
-3. Nút Lưu chỉ mở khi số lượng khớp và không có serial nào đã nằm trong Sheet.
+1. Điền lô hàng và ngày về.
+2. Thêm một hoặc nhiều ảnh nhãn của cùng một SKU. Trang tự đếm số lượng, khung xanh trên ảnh là mã serial đã đọc.
+3. Nút Lưu bị khóa khi có ảnh không đọc được, lẫn SKU hoặc có serial đã nằm trong Sheet.
+4. Ảnh viền vàng là ảnh không đọc được mã QR "SERIAL", cần đếm lại với nhãn.
 
 Serial thiếu có thể gõ tay hoặc bắn bằng súng quét USB vào ô bên trên danh sách.
 

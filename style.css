@@ -29,7 +29,7 @@ input:not([type=file]){display:block;width:100%;min-height:44px;padding:8px 12px
 label>input{margin-top:4px}
 input::placeholder{color:#727e86}
 input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
-.fields{display:grid;grid-template-columns:1.2fr 1fr 1.1fr 1.8fr .7fr;gap:14px}
+.fields{display:grid;grid-template-columns:1.2fr 1fr 1.1fr 1.8fr;gap:14px}
 .btn{display:inline-flex;align-items:center;justify-content:center;position:relative;min-height:44px;padding:8px 18px;border-radius:6px;border:1px solid var(--ink);background:var(--ink);color:#fff;font-weight:600;font-size:15px;cursor:pointer;white-space:nowrap}
 .btn:hover{background:#343c42}
 .btn.ghost{background:#fff;color:var(--ink);border-color:#8b979f}
@@ -41,10 +41,15 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 .drop{border:2px dashed #8b979f;border-radius:10px;padding:20px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
 .drop.over{background:var(--warnbg);border-color:var(--ink)}
 .drop p span{display:block;color:var(--mute);font-size:14px}
-.photo{background:var(--paper);border-radius:10px;margin-top:14px;overflow:hidden}
-.photo header{display:flex;gap:12px;align-items:center;padding:8px 8px 8px 14px;font-size:14px}
-.photo header b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.photo header span{color:var(--mute);flex:1;white-space:nowrap}
+#photoList{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-top:14px;align-items:start}
+.photo{background:var(--paper);border-radius:10px;overflow:hidden;border:2px solid transparent}
+.photo.warn{border-color:#d9a400}
+.photo.bad{border-color:var(--bad)}
+.photo header{display:flex;gap:8px;align-items:center;padding:8px 6px 8px 12px;font-size:14px}
+.photo header div{flex:1;min-width:0}
+.photo header b{display:block;font-weight:600}
+.photo header span{display:block;color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.photo.bad header b{color:var(--bad)}
 .photo .pic{position:relative;background:#dfe4e7}
 .photo img{display:block;width:100%;height:auto}
 .photo svg{position:absolute;inset:0;width:100%;height:100%}
@@ -56,16 +61,14 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 .result{background:var(--paper);border-radius:10px;padding:20px}
 .tally{display:flex;align-items:center;gap:20px;border-radius:8px;padding:12px 18px;background:#eef1f3}
 .tally output{font:500 44px/1.1 var(--mono);white-space:nowrap}
-.tally output b{font-weight:500}
-.tally output span{opacity:.5}
 .tally.ok{background:var(--okbg);color:var(--ok)}
 .tally.bad{background:var(--badbg);color:var(--bad)}
 .tally p{font-weight:600;font-size:15px}
 .warnings li{background:var(--warnbg);border-radius:6px;padding:8px 12px;margin-top:8px;font-size:14px}
 .add{margin-top:16px;flex-wrap:nowrap}
-.serials{margin:12px 0;border-top:1px solid var(--line);counter-reset:n}
+.serials{max-height:460px;overflow:auto;margin:12px 0;border-top:1px solid var(--line);counter-reset:n}
 .serials li{counter-increment:n;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);min-height:44px;padding-left:4px}
-.serials li::before{content:counter(n);width:24px;text-align:right;color:var(--mute);font-size:14px}
+.serials li::before{content:counter(n);min-width:28px;text-align:right;color:var(--mute);font-size:14px}
 .serials code{font-size:16px;overflow-wrap:anywhere}
 .serials small{margin-left:auto;color:var(--mute);font-size:13px;text-align:right}
 .serials li.dup{background:var(--badbg)}
@@ -110,7 +113,6 @@ dialog label{margin:16px 0}
 @media (max-width:900px){
   main{padding:16px}
   .fields{grid-template-columns:1fr 1fr}.fields .wide{grid-column:1/-1}
-  .fields label:last-of-type{grid-column:1/-1}
   .fields label:nth-of-type(3){grid-column:1/-1}
   .work,.drill{grid-template-columns:minmax(0,1fr)}
   .pick{max-height:300px}
@@ -119,3 +121,4 @@ dialog label{margin:16px 0}
 }
 @media (pointer:coarse){.dragHint{display:none!important}}
 @media (pointer:fine){.camera{display:none}}
+.tally.warn{background:var(--warnbg)}
