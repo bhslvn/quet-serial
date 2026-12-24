@@ -122,3 +122,4 @@ dialog label{margin:16px 0}
 @media (pointer:coarse){.dragHint{display:none!important}}
 @media (pointer:fine){.camera{display:none}}
 .tally.warn{background:var(--warnbg)}
+@media (max-width:900px){.serials li{gap:8px}.serials code{font-size:15px;white-space:nowrap}.serials small{font-size:12px;min-width:0}.serials .x{padding:0 6px}}
