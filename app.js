@@ -19,7 +19,7 @@
     get(k) { try { return localStorage.getItem("qs." + k) || ""; } catch { return ""; } },
     set(k, v) { try { v ? localStorage.setItem("qs." + k, v) : localStorage.removeItem("qs." + k); } catch { /* chế độ riêng tư */ } },
   };
-  const conn = { url: store.get("url") || CFG.API_URL || "", password: store.get("password"), on: false };
+  const conn = { url: CFG.API_URL || store.get("url"), password: store.get("password"), on: false };
   let rows = [];   // dữ liệu đã có trong Sheet
   let brands = []; // mỗi hãng là một trang tính: {id, name}
 
@@ -67,6 +67,7 @@
   }
   function openConn(msg = "") {
     $("cUrl").value = conn.url;
+    $("cUrlRow").hidden = !!CFG.API_URL; // Link đã có trong config.js thì chỉ hỏi mật khẩu
     $("cPass").value = "";
     $("cLogout").hidden = !conn.password;
     setMsg($("connMsg"), msg, msg ? "bad" : "");
