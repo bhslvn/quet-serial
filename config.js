@@ -7,5 +7,5 @@ window.APP_CONFIG = {
   SERIAL_PATTERN: "^(?=.*[A-Z])(?=.*\\d)[A-Z0-9]{12,16}$",
 
   // Dạng mã SKU trên nhãn. VD: MOSC0033
-  SKU_PATTERN: "^[A-Z]{3,5}\\d{3,5}[A-Z]?$",
+  SKU_PATTERN: "^[A-Z]{3,5}\\d{3,5}[A-Z]{0,3}$",
 };

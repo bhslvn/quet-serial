@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Lưu trữ Serial - SWEELEE</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23161a1d'/%3E%3Cpath d='M3 4v8M5.5 4v8M7 4v8M10 4v8M13 4v8' stroke='%23ffd23f' stroke-width='1.2'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <header class="top">
@@ -22,11 +22,10 @@
   <section id="tab-scan">
     <form id="lotForm" class="fields" autocomplete="off">
       <label>Hãng<select id="fBrand" disabled><option>Focusrite</option></select></label>
-      <label>Mã lô hàng<input id="fBatch" list="batchList" placeholder="LO-2026-12" required></label>
+      <label>Mã Shipment<input id="fBatch" list="batchList" placeholder="SM-002123" required></label>
       <label>Ngày về<input id="fDate" type="date" required></label>
-      <label>Mã SKU<input id="fSku" placeholder="Tự điền khi quét" required></label>
-      <label class="wide">Tên sản phẩm<input id="fName" placeholder="Scarlett 2i2 4th Gen"></label>
       <datalist id="batchList"></datalist>
+      <datalist id="skuList"></datalist>
     </form>
 
     <div class="work">
@@ -46,12 +45,21 @@
           <output id="tCount">0</output>
           <p id="tMsg"></p>
         </div>
+        <section id="exists" class="exists" role="alert" hidden>
+          <h2 id="existsTitle">Mã serial đã tồn tại</h2>
+          <p>Bạn có muốn cập nhật các mã này sang Location Dealer không?</p>
+          <div class="row">
+            <button type="button" id="existsYes" class="btn">Có, chọn dealer</button>
+            <button type="button" id="existsNo" class="btn ghost">Không, bỏ qua</button>
+          </div>
+          <ol id="existsList" class="serials"></ol>
+        </section>
         <ul id="warnings" class="warnings"></ul>
         <form id="addForm" class="row add">
           <input id="fAdd" class="mono" placeholder="Gõ tay số serial" aria-label="Thêm serial" autocapitalize="characters" autocomplete="off" spellcheck="false">
           <button class="btn ghost">Thêm</button>
         </form>
-        <ol id="serialList" class="serials"></ol>
+        <div id="groups"></div>
         <details id="others" hidden><summary></summary><ul></ul></details>
         <button type="button" id="saveBtn" class="btn save" disabled>Lưu vào Google Sheet</button>
         <p id="saveMsg" class="msg" role="status"></p>
@@ -62,23 +70,41 @@
   <section id="tab-lookup" hidden>
     <div class="row searchbar">
       <select id="lookBrand" aria-label="Lọc theo hãng"><option value="">Tất cả hãng</option></select>
-      <input id="search" type="search" placeholder="Tìm serial, SKU, tên sản phẩm hoặc mã lô" aria-label="Tìm kiếm">
+      <select id="lookPlace" aria-label="Lọc theo Location"></select>
+      <input id="search" type="search" placeholder="Tìm serial, SKU, tên, shipment, mã dealer" aria-label="Tìm kiếm">
       <button type="button" id="reloadBtn" class="btn ghost">Tải lại</button>
     </div>
     <p id="lookMsg" class="msg" role="status"></p>
     <div class="drill">
-      <div><h2>Lô hàng</h2><ul id="colBatch" class="pick"></ul></div>
+      <div><div class="row between"><h2 id="firstTitle">Shipment</h2><select id="lookBy" aria-label="Xem theo"><option value="batch">Theo shipment</option><option value="location">Theo Location</option></select></div><ul id="colBatch" class="pick"></ul></div>
       <div><h2>SKU</h2><ul id="colSku" class="pick"></ul></div>
       <div id="colSerial"><h2>Serial</h2>
         <div class="row tools">
           <button type="button" id="copyBtn" class="btn ghost" disabled>Sao chép</button>
           <button type="button" id="csvBtn" class="btn ghost" disabled>Xuất CSV</button>
         </div>
-        <div class="tableWrap"><table><thead><tr><th>#</th><th>Serial</th><th>Thời gian quét</th></tr></thead><tbody id="serialRows"></tbody></table></div>
+        <div class="tableWrap"><table><thead><tr><th>Serial</th><th>Location</th></tr></thead><tbody id="serialRows"></tbody></table></div>
       </div>
     </div>
   </section>
 </main>
+
+<dialog id="moveDlg" class="wideDlg">
+  <div id="mPick">
+    <h2>Cập nhật sang Location Dealer</h2>
+    <p id="mPickNote" class="sub"></p>
+    <label>Mã Dealer<select id="mDealer"></select></label>
+    <div class="row"><button type="button" id="mNext" class="btn">Tiếp tục</button><button type="button" class="btn ghost mCancel">Hủy</button></div>
+  </div>
+  <div id="mConfirm" hidden>
+    <h2>Xác nhận thay đổi Location</h2>
+    <dl id="mInfo"></dl>
+    <p id="mWarn" class="gnote"></p>
+    <div class="tableWrap"><table><thead><tr><th>Serial</th><th>Sản phẩm</th><th>Location</th></tr></thead><tbody id="mRows"></tbody></table></div>
+    <div class="row"><button type="button" id="mOk" class="btn">OK, cập nhật</button><button type="button" id="mBack" class="btn ghost">Chọn lại dealer</button><button type="button" class="btn ghost mCancel">Hủy</button></div>
+  </div>
+  <p id="mMsg" class="msg" role="status"></p>
+</dialog>
 
 <dialog id="connDlg">
   <form id="connForm">
@@ -94,9 +120,9 @@
   </form>
 </dialog>
 
-<script src="config.js?v=5"></script>
+<script src="config.js?v=6"></script>
 <script src="vendor/zxing-reader.js"></script>
-<script src="scanner.js?v=5"></script>
-<script src="app.js?v=5"></script>
+<script src="scanner.js?v=6"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

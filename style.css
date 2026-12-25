@@ -30,7 +30,7 @@ label>input,label>select{margin-top:4px}
 select:disabled{background:#eef1f3;color:var(--mute);opacity:1}
 input::placeholder{color:#727e86}
 input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
-.fields{display:grid;grid-template-columns:1.1fr 1.1fr 1fr 1.1fr 1.6fr;gap:14px}
+.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .btn{display:inline-flex;align-items:center;justify-content:center;position:relative;min-height:44px;padding:8px 18px;border-radius:6px;border:1px solid var(--ink);background:var(--ink);color:#fff;font-weight:600;font-size:15px;cursor:pointer;white-space:nowrap}
 .btn:hover{background:#343c42}
 .btn.ghost{background:#fff;color:var(--ink);border-color:#8b979f}
@@ -46,6 +46,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 .photo{background:var(--paper);border-radius:10px;overflow:hidden;border:2px solid transparent}
 .photo.warn{border-color:#d9a400}
 .photo.bad{border-color:var(--bad)}
+.photo.old{border-color:var(--ink)}
 .photo header{display:flex;gap:8px;align-items:center;padding:8px 6px 8px 12px;font-size:14px}
 .photo header div{flex:1;min-width:0}
 .photo header b{display:block;font-weight:600}
@@ -106,7 +107,11 @@ h2{font-size:16px;font-weight:600}
 table{border-collapse:collapse;width:100%}
 th{position:sticky;top:0;background:var(--paper);text-align:left;font-size:13px;color:var(--mute);font-weight:600}
 th,td{padding:8px 10px 8px 0;border-bottom:1px solid var(--line)}
-td:not(:nth-child(2)){color:var(--mute);font-size:14px;white-space:nowrap}
+td{font-size:14px;vertical-align:top}
+td code{font-size:15px}
+td small{display:block;color:var(--mute);font-size:13px}
+.place{font-weight:600}
+.place.sold{background:var(--tag);border-radius:4px;padding:1px 7px;margin-left:-7px}
 mark{background:var(--tag);color:inherit}
 
 dialog{border:0;border-radius:12px;padding:24px;width:min(480px,calc(100vw - 32px));color:inherit}
@@ -115,7 +120,7 @@ dialog label{margin:16px 0}
 @media (max-width:900px){
   main{padding:16px}
   .fields{grid-template-columns:1fr 1fr}.fields .wide{grid-column:1/-1}
-  .fields label:nth-of-type(1),.fields label:nth-of-type(4){grid-column:1/-1}
+  .fields label:nth-of-type(1){grid-column:1/-1}
   .work,.drill{grid-template-columns:minmax(0,1fr)}
   .pick{max-height:300px}
   .top{padding:8px 16px 0}.top nav{order:3;width:100%}.top nav button{flex:1}
@@ -126,3 +131,26 @@ dialog label{margin:16px 0}
 .tally.warn{background:var(--warnbg)}
 @media (max-width:900px){.serials li{gap:8px}.serials code{font-size:15px;white-space:nowrap}.serials small{font-size:12px;min-width:0}.serials .x{padding:0 6px}}
 @media (max-width:560px){.searchbar{flex-wrap:wrap}.searchbar select{width:100%;max-width:none}.searchbar input{flex:1;min-width:0;width:auto}}
+.exists{border:2px solid var(--ink);border-left-width:10px;border-radius:8px;padding:14px 16px;margin-top:14px}
+.exists p{margin:2px 0 12px}
+.exists .serials{max-height:230px;margin-bottom:0}
+.exists small b{color:var(--ink);font-weight:600}
+.group{border:1px solid var(--line);border-radius:8px;margin-top:14px;padding:14px}
+.group.need{border:2px solid #d9a400}
+.ghead{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1.2fr) auto;gap:12px;align-items:start}
+.gname{font-size:14px;font-weight:600}
+.pname{font-weight:400;font-size:16px;padding:12px 0 0;margin-top:4px}
+.gcount{font:500 28px/1 var(--mono);padding-top:36px}
+.gnote{background:var(--warnbg);border-radius:6px;padding:8px 12px;margin-top:10px;font-size:14px}
+.group .serials{max-height:330px;margin-bottom:0}
+.serials select{width:auto;min-height:36px;margin-left:auto;padding:4px 6px;font-size:13px;max-width:150px}
+.empty{color:var(--mute);padding:16px 4px}
+.between{justify-content:space-between}
+.between select{width:auto;min-height:36px;padding:4px 8px;font-size:14px}
+#groups{margin-bottom:14px}
+.wideDlg{width:min(680px,calc(100vw - 24px))}
+.sub{color:var(--mute);font-size:14px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 20px;margin:14px 0;background:#eef1f3;border-radius:8px;padding:14px 16px}
+dt{color:var(--mute)}dd{margin:0;font-weight:600}
+.wideDlg .tableWrap{max-height:38vh;margin:14px 0}
+@media (max-width:560px){.ghead{grid-template-columns:minmax(0,1fr) auto}.gname{grid-column:1/-1;grid-row:2}.gcount{padding-top:34px}.pname{padding-top:0}.searchbar{flex-wrap:wrap}.wideDlg{padding:18px}}
