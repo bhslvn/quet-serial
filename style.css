@@ -130,7 +130,7 @@ dialog label{margin:16px 0}
 @media (pointer:fine){.camera{display:none}}
 .tally.warn{background:var(--warnbg)}
 @media (max-width:900px){.serials li{gap:8px}.serials code{font-size:15px;white-space:nowrap}.serials small{font-size:12px;min-width:0}.serials .x{padding:0 6px}}
-@media (max-width:560px){.searchbar{flex-wrap:wrap}.searchbar select{width:100%;max-width:none}.searchbar input{flex:1;min-width:0;width:auto}}
+
 .exists{border:2px solid var(--ink);border-left-width:10px;border-radius:8px;padding:14px 16px;margin-top:14px}
 .exists p{margin:2px 0 12px}
 .exists .serials{max-height:230px;margin-bottom:0}
@@ -154,3 +154,4 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 20px;margin:14px 0;backgr
 dt{color:var(--mute)}dd{margin:0;font-weight:600}
 .wideDlg .tableWrap{max-height:38vh;margin:14px 0}
 @media (max-width:560px){.ghead{grid-template-columns:minmax(0,1fr) auto}.gname{grid-column:1/-1;grid-row:2}.gcount{padding-top:34px}.pname{padding-top:0}.searchbar{flex-wrap:wrap}.wideDlg{padding:18px}}
+@media (max-width:900px){.searchbar{flex-wrap:wrap}.searchbar select{flex:1;width:auto;max-width:none;min-width:0}.searchbar input{flex:1 0 100%;order:-1}}
