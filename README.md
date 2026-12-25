@@ -28,12 +28,22 @@ Trang phải mở qua link `https://`. Bấm đúp vào `index.html` trên máy 
 
 ## 3. Sử dụng
 
-1. Chọn hãng, điền lô hàng và ngày về. Mỗi hãng là một trang tính trong Google Sheet, đổi tên trang tính thì menu đổi theo sau khi tải lại trang.
-2. Thêm một hoặc nhiều ảnh nhãn của cùng một SKU. Trang tự đếm số lượng, khung xanh trên ảnh là mã serial đã đọc.
-3. Nút Lưu bị khóa khi có ảnh không đọc được, lẫn SKU hoặc có serial đã nằm trong Sheet.
-4. Ảnh viền vàng là ảnh không đọc được mã QR "SERIAL", cần đếm lại với nhãn.
+**Nhập hàng mới**
+1. Chọn hãng, điền mã shipment và ngày về.
+2. Thêm một hoặc nhiều ảnh nhãn, khác SKU cũng được. Trang xếp serial theo từng SKU và tự điền tên sản phẩm từ cột Data SKU.
+3. Kiểm tra rồi bấm Lưu. Mã mới có Location là `Sweelee`.
 
-Serial thiếu có thể gõ tay vào ô bên trên danh sách.
+**Bán cho dealer:** quét lại nhãn hoặc gõ serial đã có trong Sheet, trang hỏi có chuyển sang dealer không. Chọn mã dealer, kiểm tra bảng xác nhận, bấm OK.
+
+**Tra cứu:** tìm theo serial, SKU, tên, shipment hoặc mã dealer. Đổi "Theo shipment" thành "Theo Location" để xem từng dealer đã lấy hàng gì.
+
+## Các cột trong Google Sheet
+
+Mỗi hãng là một trang tính. Không đổi tên các tiêu đề: `Serial Number`, `Location`, `Ngày sửa đổi`, `Mã UPC`, `Data SKU`, `Tên mặc định`, `Mã Dealer`.
+
+- `Data SKU` và `Tên mặc định`: danh sách sản phẩm. Nhãn ghi `MOSC0033` tự khớp với `F15-MOSC0033`.
+- `Mã UPC`: trang tự ghi nhớ khi lưu, không ghi đè mã đã có. Sai thì sửa trực tiếp trong Sheet.
+- `Mã Dealer`: danh sách dealer dùng chung cho mọi hãng.
 
 ## Bảo mật
 
